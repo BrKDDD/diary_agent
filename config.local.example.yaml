@@ -1,0 +1,12 @@
+asr_provider: funasr_local
+summary_provider: openai_compat
+
+providers:
+  openai_compat:
+    kind: openai_compat
+    enabled: true
+    base_url: http://127.0.0.1:4000/v1
+    api_key_env: OPENAI_API_KEY
+    model: gemini-3-flash-preview
+    timeout_seconds: 30
+    temperature: 0.2

@@ -1,0 +1,104 @@
+# diary-agent runtime config (committable example)
+# 私有配置请放到 config.local.yaml；默认会按下面顺序解析：
+# 1) config.local.yaml
+# 2) config.yaml
+# 3) config.example.yaml
+#
+# 第一版 provider/config 抽象：
+# - asr_provider 当前可用：funasr_local
+# - summary_provider 当前可用：summary_rule_based / summary_disabled / openai_compat
+
+asr_provider: funasr_local
+summary_provider: summary_rule_based
+
+providers:
+  funasr_local:
+    kind: funasr_local
+    enabled: true
+    model_dir: ~/.cache/modelscope/hub/models/iic/SenseVoiceSmall
+    vad_model_dir: ~/.cache/modelscope/hub/models/iic/speech_fsmn_vad_zh-cn-16k-common-pytorch
+    device: cpu
+    disable_update: true
+    language: zh
+    use_itn: true
+    batch_size_s: 60
+    merge_vad: true
+    merge_length_s: 15
+    vad_max_single_segment_time: 30000
+
+  openai_compat:
+    kind: openai_compat
+    enabled: false
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+    model: gpt-4o-mini
+    timeout_ms: 12000
+    timeout_seconds: 60
+    temperature: 0.2
+
+  summary_rule_based:
+    kind: rule_based
+    enabled: true
+
+  summary_disabled:
+    kind: disabled
+    enabled: true
+
+asr:
+  language: zh
+  batch_size_s: 60
+  merge_vad: true
+  merge_length_s: 15
+  use_itn: true
+
+long_audio:
+  chunk_threshold_minutes: 90
+  chunk_minutes: 25
+  chunk_overlap_seconds: 1
+  skip_segment_quality_minutes: 30
+  skip_retry_minutes: 60
+
+segment_quality:
+  window_sec: 18
+  hop_sec: 12
+  min_segment_sec: 6
+  retry_recommended:
+    bad_segment_score_lt: 65
+    bad_context_score_lt: 70
+    min_contextual_low_segments: 2
+    avg_segment_quality_lt: 72
+    avg_context_quality_lt: 74
+
+retry:
+  quality_score_threshold: 72
+  min_text_length: 20
+  min_retry_improvement: 3
+  strategies:
+    low_volume:
+      severe_gain_db: 7.0
+      medium_gain_db: 4.0
+      default_gain_db: 5.0
+    dynamic_range:
+      gain_db: 2.5
+      compressor: "acompressor=threshold=-22dB:ratio=3.5:attack=3:release=140:makeup=2"
+      limiter: "alimiter=limit=-2dB"
+      loudnorm: "loudnorm=I=-16:TP=-1.5:LRA=9"
+
+volume_detection:
+  low_volume_thresholds:
+    severe: -34
+    high: -30
+    medium: -26
+    light: -22
+  dynamic_range_problem:
+    mean_volume_lte: -26
+    max_volume_gte: -3.0
+  max_target_peak_db: -1.5
+
+preprocess:
+  base_filters: []
+
+postprocess:
+  snippet_char_limit: 4000
+  include_tags: true
+  empty_day_placeholder: （当天暂无可汇总正文）
